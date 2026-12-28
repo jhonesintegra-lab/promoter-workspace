@@ -1,0 +1,21 @@
+services:
+  - type: web
+    name: promoter-workspace
+    runtime: node
+    plan: free
+    buildCommand: npm ci --omit=dev
+    startCommand: npm start
+    healthCheckPath: /healthz
+    envVars:
+      - key: NODE_VERSION
+        value: 24.14.0
+      - key: PLATFORM_HOST
+        value: 0.0.0.0
+      - key: PLATFORM_SECURE_COOKIE
+        value: "1"
+      - key: PLATFORM_REQUIRE_DATABASE
+        value: "1"
+      - key: PLATFORM_ADMIN_PASSWORD
+        generateValue: true
+      - key: DATABASE_URL
+        sync: false
