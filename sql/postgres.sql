@@ -54,3 +54,12 @@ CREATE TABLE IF NOT EXISTS promoter_workspace.announcements (
   body TEXT NOT NULL,
   published_at TIMESTAMPTZ NOT NULL
 );
+CREATE TABLE IF NOT EXISTS promoter_workspace.knowledge_items (
+  id SERIAL PRIMARY KEY,
+  title TEXT NOT NULL,
+  summary TEXT NOT NULL,
+  item_type TEXT NOT NULL CHECK (item_type IN ('material', 'file', 'image', 'link')),
+  published_at TIMESTAMPTZ NOT NULL,
+  href TEXT,
+  attachment_count INTEGER NOT NULL DEFAULT 0
+);

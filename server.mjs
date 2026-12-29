@@ -14,7 +14,7 @@ if (process.env.PLATFORM_REQUIRE_DATABASE === '1' && !databaseUrl) {
 }
 const database = await openDatabase(root, dataPath, databaseUrl);
 
-const permissionKeys = ['ledger', 'announcements', 'support'];
+const permissionKeys = ['ledger', 'announcements', 'library', 'support'];
 const sessionLifetime = 8 * 60 * 60 * 1000;
 const maxLoginWindow = 15 * 60 * 1000;
 const attempts = new Map();
@@ -132,6 +132,21 @@ if (demoMode && !await byName('demo')) {
     console.log('演示推广员账号：demo');
     if (!process.env.PLATFORM_DEMO_PASSWORD) console.log(`演示推广员密码：${password}`);
   }
+}
+
+const librarySeed = [
+  ['工作台使用指南', '了解首页、流水、公告和客服入口的使用方法。', 'material', '2026-12-28T00:00:00.000Z', null, 1],
+  ['如何查看一笔流水', '从官方流水号、业务单号和到账状态定位一笔记录。', 'link', '2026-12-27T00:00:00.000Z', null, 1],
+  ['银行与商店配置流程', '提交配置表单前需要准备的资料和办理步骤。', 'file', '2026-12-26T00:00:00.000Z', null, 2],
+  ['异常流水处理说明', '金额不符、未到账和重复记录的处理入口。', 'material', '2026-12-25T00:00:00.000Z', null, 1],
+  ['推广员安全操作手册', '账号、密码和敏感资料的基础保护要求。', 'file', '2026-12-24T00:00:00.000Z', null, 3],
+];
+for (const [title, summary, itemType, publishedAt, href, attachmentCount] of librarySeed) {
+  await database.query(`INSERT INTO promoter_workspace.knowledge_items
+    (title, summary, item_type, published_at, href, attachment_count)
+    SELECT ?, ?, ?, ?, ?, ?
+    WHERE NOT EXISTS (SELECT 1 FROM promoter_workspace.knowledge_items WHERE title = ?)`,
+  title, summary, itemType, publishedAt, href, attachmentCount, title);
 }
 
 function cookieToken(request) {
@@ -320,6 +335,13 @@ async function handleAPI(request, response, path) {
     requirePermission(user, 'announcements');
     const announcements = await database.query('SELECT id, title, body, published_at AS "publishedAt" FROM promoter_workspace.announcements ORDER BY published_at DESC');
     return send(response, 200, { announcements });
+  }
+  if (path === '/api/portal/library' && method === 'GET') {
+    requirePermission(user, 'library');
+    const items = await database.query(`SELECT id, title, summary, item_type AS "itemType",
+      published_at AS "publishedAt", href, attachment_count AS "attachmentCount"
+      FROM promoter_workspace.knowledge_items ORDER BY published_at DESC, id DESC`);
+    return send(response, 200, { items });
   }
   if (path === '/api/portal/support' && method === 'GET') {
     requirePermission(user, 'support');

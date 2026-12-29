@@ -44,3 +44,12 @@ CREATE TABLE IF NOT EXISTS announcements (
   body TEXT NOT NULL,
   published_at TEXT NOT NULL
 );
+CREATE TABLE IF NOT EXISTS knowledge_items (
+  id INTEGER PRIMARY KEY,
+  title TEXT NOT NULL,
+  summary TEXT NOT NULL,
+  item_type TEXT NOT NULL CHECK (item_type IN ('material', 'file', 'image', 'link')),
+  published_at TEXT NOT NULL,
+  href TEXT,
+  attachment_count INTEGER NOT NULL DEFAULT 0
+);

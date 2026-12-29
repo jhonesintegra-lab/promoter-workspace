@@ -4,12 +4,14 @@ const toast = document.querySelector('#notification');
 const permissions = {
   ledger: { label: '查看流水', description: '查看本人流水和关联明细' },
   announcements: { label: '查看公告', description: '查看平台发布的通知' },
+  library: { label: '知识库', description: '查找操作指南和培训资料' },
   support: { label: '官方客服', description: '打开平台客服入口' },
 };
 const portalItems = {
   overview: ['工作台', '▦'],
   ledger: ['我的流水', '⇄'],
   announcements: ['平台公告', '◫'],
+  library: ['知识库', '⌘'],
   support: ['官方客服', '?'],
   account: ['账号设置', '⚙'],
 };
@@ -242,6 +244,72 @@ function showEntry(id) {
       <div class="related-row${entry.id === id ? ' selected' : ''}"><span>${escapeHTML(entry.category)}<small>${escapeHTML(entry.account)}</small></span><strong>${escapeHTML(money(entry.amount, entry.currency))}</strong>${ledgerBadge(entry.status)}</div>`).join('')}</div>` : ''}`);
 }
 
+function libraryPage(items) {
+  const labels = { all: '全部', material: '资料', file: '文件', image: '图片', link: '链接' };
+  const favoriteKey = 'michi-library-favorites';
+  let favorites = new Set(JSON.parse(localStorage.getItem(favoriteKey) || '[]'));
+  let activeType = 'all';
+  let onlyFavorites = false;
+  const icon = item => item.itemType === 'file' ? '▤' : item.itemType === 'image' ? '▧' : item.itemType === 'link' ? '↗' : '☷';
+  const tabs = Object.entries(labels).map(([key, label]) =>
+    '<button type="button" role="tab" class="library-tab' + (key === 'all' ? ' active' : '') +
+    '" data-library-type="' + key + '"><span>' + label + '</span><strong data-library-count="' + key + '">0</strong></button>').join('');
+  shell('library', '知识库', '查找流水操作、业务流程和推广员培训资料。',
+    '<section class="library-panel">' +
+      '<div class="library-search"><span aria-hidden="true">⌕</span><input id="library-query" type="search" placeholder="搜索标题、内容或资料类型"></div>' +
+      '<div class="library-actions"><button type="button" class="filter-chip active" data-library-filter="all">全部</button><button type="button" class="filter-chip" data-library-filter="favorites">☆ 收藏</button></div>' +
+      '<div class="library-tabs" role="tablist" aria-label="资料类型">' + tabs + '</div><div id="library-results"></div></section>');
+
+  const queryInput = document.querySelector('#library-query');
+  const results = document.querySelector('#library-results');
+  const saveFavorites = () => localStorage.setItem(favoriteKey, JSON.stringify([...favorites]));
+  const render = () => {
+    const query = queryInput.value.trim().toLowerCase();
+    const filtered = items.filter(item =>
+      (!query || [item.title, item.summary, labels[item.itemType]].some(value => value.toLowerCase().includes(query))) &&
+      (activeType === 'all' || item.itemType === activeType) &&
+      (!onlyFavorites || favorites.has(String(item.id))));
+    Object.keys(labels).forEach(key => {
+      const count = key === 'all' ? items.length : items.filter(item => item.itemType === key).length;
+      const countElement = document.querySelector('[data-library-count="' + key + '"]');
+      if (countElement) countElement.textContent = count;
+    });
+    document.querySelectorAll('[data-library-type]').forEach(button => button.classList.toggle('active', button.dataset.libraryType === activeType));
+    document.querySelectorAll('[data-library-filter]').forEach(button => button.classList.toggle('active', button.dataset.libraryFilter === (onlyFavorites ? 'favorites' : 'all')));
+    results.innerHTML = filtered.length ? '<p class="library-result-count">' + filtered.length + ' 项资料</p><div class="library-list">' +
+      filtered.map(item => '<button type="button" class="library-row" data-library-item="' + item.id + '">' +
+        '<span class="library-row-icon" aria-hidden="true">' + icon(item) + '</span>' +
+        '<span class="library-row-copy"><strong>' + escapeHTML(item.title) + '</strong><small>' + escapeHTML(item.summary) + '</small></span>' +
+        '<span class="library-row-meta"><time>' + dateTime(item.publishedAt, true) + '</time><small>' + (item.attachmentCount ? '⌕ ' + item.attachmentCount : '') + '</small></span>' +
+        '<span class="library-star ' + (favorites.has(String(item.id)) ? 'saved' : '') + '">★</span></button>').join('') +
+      '</div>' : empty('没有找到资料', onlyFavorites ? '收藏的资料会显示在这里。' : '可以换一个关键词试试。');
+  };
+  queryInput.addEventListener('input', render);
+  document.querySelectorAll('[data-library-type]').forEach(button => button.addEventListener('click', () => {
+    activeType = button.dataset.libraryType;
+    render();
+  }));
+  document.querySelectorAll('[data-library-filter]').forEach(button => button.addEventListener('click', () => {
+    onlyFavorites = button.dataset.libraryFilter === 'favorites';
+    render();
+  }));
+  results.addEventListener('click', event => {
+    const row = event.target.closest('[data-library-item]');
+    if (!row) return;
+    const item = items.find(entry => String(entry.id) === row.dataset.libraryItem);
+    if (!item) return;
+    if (event.target.closest('.library-star')) {
+      const id = String(item.id);
+      if (favorites.has(id)) favorites.delete(id); else favorites.add(id);
+      saveFavorites();
+      render();
+      return;
+    }
+    openDialog(item.title, '<div class="library-detail"><span class="badge lilac">' + labels[item.itemType] + '</span><p>' + escapeHTML(item.summary) + '</p><time>' + dateTime(item.publishedAt, true) + '</time></div>');
+  });
+  render();
+}
+
 function announcementsPage(announcements) {
   shell('announcements', '平台公告', '查看官方发布的通知。', `<section class="panel">
     ${announcements.length ? announcements.map(item => `
@@ -464,6 +532,9 @@ async function render() {
     } else if (route === 'support') {
       await api('/portal/support');
       if (version === requestVersion) shell('support', '官方客服', '官方客服通道待配置。', `<section class="panel">${empty('客服暂未开放', '开通后可从这里发起咨询。')}</section>`);
+    } else if (route === 'library') {
+      const { items } = await api('/portal/library');
+      if (version === requestVersion) libraryPage(items);
     } else {
       const granted = session.user.permissions;
       const [ledger, news] = await Promise.all([
