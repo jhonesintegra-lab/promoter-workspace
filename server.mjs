@@ -93,6 +93,15 @@ if (!(await database.query(`SELECT id FROM ${usersTable} WHERE role = 'admin' LI
     if (!process.env.PLATFORM_ADMIN_PASSWORD) console.log(`首次启动管理员密码：${password}`);
   }
 }
+if (process.env.PLATFORM_RESET_ADMIN_PASSWORD === '1' && process.env.PLATFORM_ADMIN_PASSWORD) {
+  const [admin] = await database.query(`SELECT id FROM ${usersTable} WHERE role = 'admin' LIMIT 1`);
+  if (admin) {
+    await database.query(`UPDATE ${usersTable} SET password_hash = ?, status = 'active' WHERE id = ?`,
+      hashPassword(process.env.PLATFORM_ADMIN_PASSWORD), admin.id);
+    await database.query(`DELETE FROM ${sessionsTable} WHERE user_id = ?`, admin.id);
+    console.log('管理员开发密码已重置。');
+  }
+}
 
 const demoMode = process.env.PLATFORM_DEMO === '1';
 if (demoMode && !await byName('demo')) {
