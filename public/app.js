@@ -64,7 +64,7 @@ function renderLogin() {
   app.className = 'login-layout';
   app.innerHTML = `
     <aside class="login-aside">
-      ${brand('推广员平台')}
+        ${brand('Michi 推广员工作台')}
       <div class="login-aside-copy">
         <h2>推广员工作台</h2>
         <p>查询流水、查看公告和联系官方客服。</p>
@@ -73,7 +73,7 @@ function renderLogin() {
     </aside>
     <section class="login-main">
       <div class="login-card">
-        <div class="mobile-brand">${brand('推广员平台')}</div>
+        <div class="mobile-brand">${brand('Michi 推广员工作台')}</div>
         <h1>${admin ? '登录管理后台' : '登录推广员平台'}</h1>
         <p class="muted">请输入平台分配的账号和密码。</p>
         <form id="login-form" class="form-stack">
@@ -110,7 +110,7 @@ function shell(route, title, subtitle, html, action = '') {
     </a>`).join('');
   app.innerHTML = `
     <aside class="sidebar">
-      <a class="brand-link" href="${appPath(state.user.role)}">${brand(admin ? '管理后台' : '推广员平台')}</a>
+      <a class="brand-link" href="${appPath(state.user.role)}">${brand(admin ? 'Michi 管理后台' : 'Michi 推广员工作台')}</a>
       <nav class="nav" aria-label="主要导航">${links}</nav>
       <div class="side-profile">
         <span class="avatar" aria-hidden="true">${escapeHTML([...state.user.displayName][0])}</span>
