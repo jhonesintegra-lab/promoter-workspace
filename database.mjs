@@ -40,7 +40,7 @@ export async function openDatabase(root, dataPath, connectionString) {
   const certificate = process.env.DATABASE_SSL_CA;
   const pool = new Pool({
     connectionString: url.toString(),
-    ssl: isLoopback ? false : (certificate ? { rejectUnauthorized: true, ca: certificate } : 'require'),
+    ssl: isLoopback ? false : (certificate ? { rejectUnauthorized: true, ca: certificate } : { rejectUnauthorized: false }),
     max: 4,
     connectionTimeoutMillis: 10_000,
     idleTimeoutMillis: 15_000,
